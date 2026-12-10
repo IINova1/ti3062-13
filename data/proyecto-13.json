@@ -1,0 +1,539 @@
+{
+  "version": 1,
+  "proyecto": [
+    {
+      "Título": "Recepción de mercadería",
+      "Estudiante": "Sebastián Madrid",
+      "Lista": "13",
+      "URL del sistema": "https://ti3062-13.pages.dev",
+      "URL del repositorio": "https://github.com/IINova1/ti3062-13",
+      "Objetivo": "Registrar cada ingreso de mercadería y consultar producto, cantidad y hora de recepción.",
+      "Alcance": "Caso académico con datos ficticios. Dos EC2 Ubuntu en AWS Academy y un gestor estático para la defensa."
+    }
+  ],
+  "tareas": [
+    {
+      "ID": "T1",
+      "Tarea": "Definir el caso y la arquitectura",
+      "Hito": "Diseño",
+      "Rol": "Administración",
+      "Responsable": "Sebastián Madrid",
+      "Inicio": "2026-12-09",
+      "Término": "2026-12-10",
+      "Depende de": "",
+      "Estado": "Completada"
+    },
+    {
+      "ID": "T2",
+      "Tarea": "Comparar proveedores y estimar costos",
+      "Hito": "Diseño",
+      "Rol": "Administración",
+      "Responsable": "Sebastián Madrid",
+      "Inicio": "2026-12-09",
+      "Término": "2026-12-10",
+      "Depende de": "T1",
+      "Estado": "En curso"
+    },
+    {
+      "ID": "T3",
+      "Tarea": "Configurar y verificar VPC, rutas y grupos",
+      "Hito": "Infraestructura",
+      "Rol": "Administración",
+      "Responsable": "Sebastián Madrid",
+      "Inicio": "2026-12-09",
+      "Término": "2026-12-10",
+      "Depende de": "T1",
+      "Estado": "Completada"
+    },
+    {
+      "ID": "T4",
+      "Tarea": "Desarrollar formulario e historial",
+      "Hito": "Aplicación",
+      "Rol": "Desarrollo",
+      "Responsable": "Sebastián Madrid",
+      "Inicio": "2026-12-09",
+      "Término": "2026-12-10",
+      "Depende de": "T1",
+      "Estado": "Completada"
+    },
+    {
+      "ID": "T5",
+      "Tarea": "Instalar servicios y validar la conexión TLS",
+      "Hito": "Aplicación",
+      "Rol": "Administración",
+      "Responsable": "Sebastián Madrid",
+      "Inicio": "2026-12-09",
+      "Término": "2026-12-11",
+      "Depende de": "T3, T4",
+      "Estado": "En curso"
+    },
+    {
+      "ID": "T6",
+      "Tarea": "Configurar roles, MFA, LUKS, auditoría y respaldos",
+      "Hito": "Seguridad",
+      "Rol": "Administración",
+      "Responsable": "Sebastián Madrid",
+      "Inicio": "2026-12-09",
+      "Término": "2026-12-11",
+      "Depende de": "T3",
+      "Estado": "En curso"
+    },
+    {
+      "ID": "T7",
+      "Tarea": "Verificar P1–P8, restauración y snapshots",
+      "Hito": "Validación",
+      "Rol": "Auditoría",
+      "Responsable": "Sebastián Madrid",
+      "Inicio": "2026-12-09",
+      "Término": "2026-12-11",
+      "Depende de": "T5, T6",
+      "Estado": "Pendiente"
+    },
+    {
+      "ID": "T8",
+      "Tarea": "Publicar gestor, importar JSON y regenerar PDF",
+      "Hito": "Defensa",
+      "Rol": "Desarrollo",
+      "Responsable": "Sebastián Madrid",
+      "Inicio": "2026-12-09",
+      "Término": "2026-12-11",
+      "Depende de": "T7",
+      "Estado": "En curso"
+    }
+  ],
+  "problema": [
+    {
+      "ID": "C1",
+      "Aspecto": "Contexto y actores",
+      "Descripción": "La persona que recibe mercadería cuenta unidades. La encargada consulta el historial para investigar diferencias.",
+      "Impacto en el diseño": "Guardar producto, cantidad y hora del servidor."
+    },
+    {
+      "ID": "C2",
+      "Aspecto": "Integridad",
+      "Descripción": "Un lote mal identificado afecta la conciliación de existencias.",
+      "Impacto en el diseño": "Clave foránea y validación de cantidades."
+    },
+    {
+      "ID": "C3",
+      "Aspecto": "Exposición",
+      "Descripción": "El sitio debe poder consultarse desde fuera del local.",
+      "Impacto en el diseño": "Separar la aplicación pública de PostgreSQL privado."
+    },
+    {
+      "ID": "C4",
+      "Aspecto": "Continuidad",
+      "Descripción": "Un fallo del disco puede borrar el historial operativo.",
+      "Impacto en el diseño": "Respaldo diario cifrado, restauración de prueba y snapshots."
+    },
+    {
+      "ID": "C5",
+      "Aspecto": "Dependencias y limitaciones",
+      "Descripción": "El laboratorio limita IAM, CloudTrail y controles de EBS. Una sola zona concentra el riesgo de caída.",
+      "Impacto en el diseño": "Aplicar identidad y auditoría en Ubuntu. Mantener copias y justificar la zona."
+    }
+  ],
+  "requisitos": [
+    {
+      "ID": "RF-01",
+      "Requerimiento": "Ingresar una recepción",
+      "Tipo": "Funcional",
+      "Criterio de aceptación": "Se genera una fila con producto válido, cantidad y fecha.",
+      "Control": "SI-10"
+    },
+    {
+      "ID": "RF-02",
+      "Requerimiento": "Consultar el historial",
+      "Tipo": "Funcional",
+      "Criterio de aceptación": "La recepción recién ingresada aparece en orden descendente.",
+      "Control": "AC-3"
+    },
+    {
+      "ID": "RF-03",
+      "Requerimiento": "Gestionar y exportar el proyecto",
+      "Tipo": "Funcional",
+      "Criterio de aceptación": "Cambiar una tarea, exportar/importar JSON y comprobar el PDF.",
+      "Control": "CM-3"
+    },
+    {
+      "ID": "RNF-01",
+      "Requerimiento": "Aislar el acceso a PostgreSQL",
+      "Tipo": "Seguridad",
+      "Criterio de aceptación": "Sin IP pública ni ruta de salida. Puerto 5432 solo desde sg-web-13.",
+      "Control": "SC-7"
+    },
+    {
+      "ID": "RNF-02",
+      "Requerimiento": "Administrar con mínimo privilegio y MFA",
+      "Tipo": "Seguridad",
+      "Criterio de aceptación": "SSH administrativo exige llave y segundo factor.",
+      "Control": "AC-6, IA-2(1)"
+    },
+    {
+      "ID": "RNF-03",
+      "Requerimiento": "Recuperar la información",
+      "Tipo": "Disponibilidad",
+      "Criterio de aceptación": "Restaurar un respaldo diario y verificar contenido.",
+      "Control": "CP-9, CP-10, SC-28"
+    },
+    {
+      "ID": "RNF-04",
+      "Requerimiento": "Acotar la consulta del listado",
+      "Tipo": "Rendimiento",
+      "Criterio de aceptación": "Listar hasta 40 entradas y medir el tiempo con una carga conocida.",
+      "Control": "SI-10"
+    },
+    {
+      "ID": "RNF-05",
+      "Requerimiento": "Rastrear los cambios administrativos",
+      "Tipo": "Seguridad",
+      "Criterio de aceptación": "Auditoría permite identificar sudo y cambios de configuración.",
+      "Control": "AU-2, AU-12"
+    }
+  ],
+  "nube": [
+    {
+      "ID": "AWS",
+      "Proveedor": "AWS",
+      "Servicio equivalente": "EC2, VPC, Security Groups, EBS",
+      "Seguridad": "Grupos por referencia y firewall de host",
+      "Disponibilidad": "Zona us-east-1a y recuperación mediante snapshots",
+      "Configuración comparable": "Dos VM Linux pequeñas, 730 h, 18 GiB de disco, 1 IPv4 pública. Comparar misma región geográfica y tráfico.",
+      "Costo mensual USD": "Pendiente de cotización guardada",
+      "Fuente de cálculo": "https://calculator.aws/",
+      "Beneficios": "Permite separar web y base de datos.",
+      "Limitaciones": "Permisos limitados de Academy",
+      "Riesgos": "Caída de una zona y créditos agotados",
+      "Decisión y RF/RNF": "Seleccionado por el entorno obligatorio y la segmentación exigida por RNF-01."
+    },
+    {
+      "ID": "Azure",
+      "Proveedor": "Azure",
+      "Servicio equivalente": "Virtual Machines, VNet, NSG, Managed Disks",
+      "Seguridad": "NSG y grupos de seguridad de aplicaciones",
+      "Disponibilidad": "Zona compatible con el tamaño elegido y snapshots",
+      "Configuración comparable": "Dos VM Linux pequeñas, 730 h, 18 GiB de disco, 1 IPv4 pública. Comparar misma región geográfica y tráfico.",
+      "Costo mensual USD": "Pendiente de cotización guardada",
+      "Fuente de cálculo": "https://azure.microsoft.com/es-es/pricing/calculator/",
+      "Beneficios": "Permite separar web y base de datos.",
+      "Limitaciones": "Requiere suscripción y permisos Azure",
+      "Riesgos": "Cambio de proveedor y configuración de reglas",
+      "Decisión y RF/RNF": "Alternativa para RF-01 y RNF-03. El despliegue evaluado debe ejecutarse en AWS Academy."
+    }
+  ],
+  "controles": [
+    {
+      "ID": "SC-7",
+      "Control": "Protección de límites",
+      "Riesgo mitigado": "Exposición de PostgreSQL",
+      "Punto de aplicación": "VPC, tablas y security groups",
+      "Capa": "Proveedor y red",
+      "Requerimiento": "RNF-01",
+      "Impacto": "Reduce el riesgo de exposición de postgresql.",
+      "Estado": "Verificado"
+    },
+    {
+      "ID": "AC-6",
+      "Control": "Mínimo privilegio",
+      "Riesgo mitigado": "Cambios sin autorización",
+      "Punto de aplicación": "Grupos Linux, sudoers y SQL",
+      "Capa": "Identidad",
+      "Requerimiento": "RNF-02",
+      "Impacto": "Reduce el riesgo de cambios sin autorización.",
+      "Estado": "Diseñado"
+    },
+    {
+      "ID": "IA-2(1)",
+      "Control": "MFA de cuentas privilegiadas",
+      "Riesgo mitigado": "Uso indebido de una llave",
+      "Punto de aplicación": "PAM y SSH administrativo",
+      "Capa": "Identidad",
+      "Requerimiento": "RNF-02",
+      "Impacto": "Reduce el riesgo de uso indebido de una llave.",
+      "Estado": "Diseñado"
+    },
+    {
+      "ID": "SI-10",
+      "Control": "Validación de entradas",
+      "Riesgo mitigado": "Cantidades o productos erróneos",
+      "Punto de aplicación": "Formulario, SQL parametrizado y restricciones",
+      "Capa": "Aplicación",
+      "Requerimiento": "RF-01",
+      "Impacto": "Reduce el riesgo de cantidades o productos erróneos.",
+      "Estado": "Implementado"
+    },
+    {
+      "ID": "SC-28",
+      "Control": "Protección en reposo",
+      "Riesgo mitigado": "Lectura de respaldos copiados",
+      "Punto de aplicación": "LUKS en /respaldos",
+      "Capa": "Sistema operativo",
+      "Requerimiento": "RNF-03",
+      "Impacto": "Reduce el riesgo de lectura de respaldos copiados.",
+      "Estado": "Diseñado"
+    },
+    {
+      "ID": "AU-2",
+      "Control": "Selección de eventos",
+      "Riesgo mitigado": "Cambios sin huella",
+      "Punto de aplicación": "Reglas auditd",
+      "Capa": "Sistema operativo",
+      "Requerimiento": "RNF-05",
+      "Impacto": "Reduce el riesgo de cambios sin huella.",
+      "Estado": "Diseñado"
+    },
+    {
+      "ID": "AU-12",
+      "Control": "Generación de registros",
+      "Riesgo mitigado": "Ausencia de trazabilidad",
+      "Punto de aplicación": "auditd y registros SSH",
+      "Capa": "Sistema operativo",
+      "Requerimiento": "RNF-05",
+      "Impacto": "Reduce el riesgo de ausencia de trazabilidad.",
+      "Estado": "Diseñado"
+    },
+    {
+      "ID": "CP-9",
+      "Control": "Copias de seguridad",
+      "Riesgo mitigado": "Pérdida del inventario",
+      "Punto de aplicación": "Cron, pg_dump y snapshots",
+      "Capa": "Sistema y proveedor",
+      "Requerimiento": "RNF-03",
+      "Impacto": "Reduce el riesgo de pérdida del inventario.",
+      "Estado": "Diseñado"
+    },
+    {
+      "ID": "CP-10",
+      "Control": "Recuperación",
+      "Riesgo mitigado": "Copia inutilizable",
+      "Punto de aplicación": "Restauración en una base separada",
+      "Capa": "Aplicación",
+      "Requerimiento": "RNF-03",
+      "Impacto": "Reduce el riesgo de copia inutilizable.",
+      "Estado": "Diseñado"
+    },
+    {
+      "ID": "AC-3",
+      "Control": "Aplicación de permisos",
+      "Riesgo mitigado": "Escrituras no autorizadas",
+      "Punto de aplicación": "Permisos por tabla y acceso de escritura por origen",
+      "Capa": "Aplicación",
+      "Requerimiento": "RF-02",
+      "Impacto": "Reduce el riesgo de escrituras no autorizadas.",
+      "Estado": "Implementado"
+    },
+    {
+      "ID": "CM-3",
+      "Control": "Control de cambios",
+      "Riesgo mitigado": "Pérdida del historial",
+      "Punto de aplicación": "Git y exportación versionada",
+      "Capa": "Aplicación",
+      "Requerimiento": "RF-03",
+      "Impacto": "Reduce el riesgo de pérdida del historial.",
+      "Estado": "Implementado"
+    }
+  ],
+  "implementacion": [
+    {
+      "ID": "B1",
+      "Configuración": "VPC y segmentación",
+      "Fecha": "2026-12-09",
+      "Responsable": "Sebastián Madrid",
+      "Comando o archivo": "AWS EC2 DescribeSubnets, DescribeRouteTables y DescribeSecurityGroups",
+      "Justificación": "Subred pública con IGW y privada con ruta local. Ambas en us-east-1a.",
+      "Tarea o control": "T3 / SC-7",
+      "Evidencia": "Verificado en CloudShell. Captura pendiente de adjuntar."
+    }
+  ],
+  "pruebas": [
+    {
+      "ID": "P1",
+      "Prueba": "Aplicación pública",
+      "Objetivo": "Insertar y listar",
+      "Comando o acción": "Navegador: registrar un producto y consultar el historial.",
+      "Esperado": "Aparece el folio nuevo.",
+      "Obtenido": "",
+      "Estado": "Pendiente",
+      "Control": "AC-3",
+      "Evidencia": ""
+    },
+    {
+      "ID": "P2",
+      "Prueba": "Aislamiento exterior",
+      "Objetivo": "Comprobar que la BD carece de entrada pública",
+      "Comando o acción": "Verificar IP pública en EC2 y prueba exterior autorizada de la pauta en el destino propio.",
+      "Esperado": "Sin IP pública ni conexión exterior.",
+      "Obtenido": "",
+      "Estado": "Pendiente",
+      "Control": "SC-7",
+      "Evidencia": ""
+    },
+    {
+      "ID": "P3",
+      "Prueba": "Sesión PostgreSQL",
+      "Objetivo": "Verificar identidad y alcance",
+      "Comando o acción": "Desde web-13: sudo -u www-data psql service=recepcion13 -c \"select current_user,current_database()\"",
+      "Esperado": "recepcion13 y ti3062_13.",
+      "Obtenido": "",
+      "Estado": "Pendiente",
+      "Control": "AC-6",
+      "Evidencia": ""
+    },
+    {
+      "ID": "P4",
+      "Prueba": "Salida de bd-13",
+      "Objetivo": "Verificar aislamiento",
+      "Comando o acción": "curl --max-time 5 https://aws.amazon.com",
+      "Esperado": "La conexión falla.",
+      "Obtenido": "",
+      "Estado": "Pendiente",
+      "Control": "SC-7",
+      "Evidencia": ""
+    },
+    {
+      "ID": "P5",
+      "Prueba": "Contraseña y root",
+      "Objetivo": "Probar rechazo de ambos métodos",
+      "Comando o acción": "Intentar SSH solo con contraseña y luego como root.",
+      "Esperado": "Ambos intentos rechazados.",
+      "Obtenido": "",
+      "Estado": "Pendiente",
+      "Control": "AC-6",
+      "Evidencia": ""
+    },
+    {
+      "ID": "P6",
+      "Prueba": "Segundo factor",
+      "Objetivo": "Validar que solo la llave no permite entrar como administrador",
+      "Comando o acción": "Iniciar SSH como admin13 con llave y cancelar al pedir código.",
+      "Esperado": "La sesión administrativa no se abre.",
+      "Obtenido": "",
+      "Estado": "Pendiente",
+      "Control": "IA-2(1)",
+      "Evidencia": ""
+    },
+    {
+      "ID": "P7",
+      "Prueba": "Sudo denegado",
+      "Objetivo": "Comprobar registro",
+      "Comando o acción": "Como dev13: sudo -n /usr/bin/id. Como administrador: ausearch -k uso_sudo -i.",
+      "Esperado": "Denegación y evento del intento.",
+      "Obtenido": "",
+      "Estado": "Pendiente",
+      "Control": "AU-12",
+      "Evidencia": ""
+    },
+    {
+      "ID": "P8",
+      "Prueba": "Volumen cerrado",
+      "Objetivo": "Validar que la lectura requiere desbloqueo",
+      "Comando o acción": "Revisar prueba controlada previa al uso del volumen y tipo crypto_LUKS.",
+      "Esperado": "Mapeo ausente al cerrar y lectura recuperada tras abrir.",
+      "Obtenido": "",
+      "Estado": "Pendiente",
+      "Control": "SC-28",
+      "Evidencia": ""
+    }
+  ],
+  "hallazgos": [
+    {
+      "ID": "H1",
+      "Hallazgo": "El arranque de web-13 terminó con error y bd-13 esperaba los paquetes.",
+      "Clasificación": "Falla",
+      "RF/RNF": "RNF-03",
+      "Control": "CP-10",
+      "Impacto": "La aplicación aún no puede demostrar el registro desde Internet.",
+      "Corrección o mejora": "Revisar la inicialización común y repetir las pruebas tras la corrección."
+    }
+  ],
+  "cia": [
+    {
+      "ID": "CIA1",
+      "Dimensión": "Confidencialidad",
+      "Control": "SC-7, SC-28",
+      "Verificación": "VPC privada verificada. Pendiente la evidencia del cifrado.",
+      "Impacto operativo": "Evita exposición de datos."
+    },
+    {
+      "ID": "CIA2",
+      "Dimensión": "Integridad",
+      "Control": "SI-10, AC-6",
+      "Verificación": "Validación de cantidad, clave foránea y permisos; queda comprobar el resultado en ejecución.",
+      "Impacto operativo": "Reduce diferencias de inventario."
+    },
+    {
+      "ID": "CIA3",
+      "Dimensión": "Disponibilidad",
+      "Control": "CP-9, CP-10",
+      "Verificación": "Queda medir y documentar la recuperación del último respaldo.",
+      "Impacto operativo": "Permite volver a recibir mercadería tras una falla."
+    }
+  ],
+  "riesgos": [
+    {
+      "ID": "R1",
+      "Riesgo residual": "Ambas EC2 comparten zona",
+      "Impacto en continuidad": "Interrupción total ante caída zonal.",
+      "Acción de mejora": "Ensayar restauración en otra zona y medir el RTO.",
+      "Control": "CP-10",
+      "Gobierno TI": "Continuidad",
+      "Estado": "Abierto"
+    },
+    {
+      "ID": "R2",
+      "Riesgo residual": "Créditos y caducidad de Academy",
+      "Impacto en continuidad": "Infraestructura inaccesible durante la defensa.",
+      "Acción de mejora": "Verificar saldo y encender el laboratorio antes de demostrarlo.",
+      "Control": "CP-9",
+      "Gobierno TI": "Continuidad",
+      "Estado": "Abierto"
+    },
+    {
+      "ID": "R3",
+      "Riesgo residual": "Web comprometida",
+      "Impacto en continuidad": "La cuenta de aplicación podría insertar recepciones.",
+      "Acción de mejora": "Separar identidades de operadores y alertar sobre volumen de ingresos.",
+      "Control": "AC-6",
+      "Gobierno TI": "Acceso",
+      "Estado": "Abierto"
+    }
+  ],
+  "gobierno": [
+    {
+      "ID": "G1",
+      "Ámbito": "Identidad",
+      "Responsable": "Administración",
+      "Criterio": "Revisar cuentas funcionales y MFA.",
+      "Evidencia o verificación": "Registrar evidencia de la revisión."
+    },
+    {
+      "ID": "G2",
+      "Ámbito": "Acceso",
+      "Responsable": "Administración",
+      "Criterio": "Revisar orígenes de red y privilegios del motor.",
+      "Evidencia o verificación": "Registrar evidencia de la revisión."
+    },
+    {
+      "ID": "G3",
+      "Ámbito": "Monitoreo",
+      "Responsable": "Auditoría",
+      "Criterio": "Revisar cambios y accesos del período en auditd.",
+      "Evidencia o verificación": "Registrar evidencia de la revisión."
+    },
+    {
+      "ID": "G4",
+      "Ámbito": "Continuidad",
+      "Responsable": "Administración",
+      "Criterio": "Probar recuperación y registrar el tiempo empleado.",
+      "Evidencia o verificación": "Registrar evidencia de la revisión."
+    },
+    {
+      "ID": "G5",
+      "Ámbito": "Respaldo",
+      "Responsable": "Administración",
+      "Criterio": "Verificar ejecución diaria y copia cifrada.",
+      "Evidencia o verificación": "Registrar evidencia de la revisión."
+    }
+  ],
+  "evidencias": []
+}
