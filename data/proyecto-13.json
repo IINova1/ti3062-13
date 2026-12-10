@@ -65,7 +65,7 @@
       "Inicio": "2026-12-09",
       "Término": "2026-12-11",
       "Depende de": "T3, T4",
-      "Estado": "En curso"
+      "Estado": "Completada"
     },
     {
       "ID": "T6",
@@ -87,7 +87,7 @@
       "Inicio": "2026-12-09",
       "Término": "2026-12-11",
       "Depende de": "T5, T6",
-      "Estado": "Pendiente"
+      "Estado": "En curso"
     },
     {
       "ID": "T8",
@@ -300,7 +300,7 @@
       "Capa": "Sistema y proveedor",
       "Requerimiento": "RNF-03",
       "Impacto": "Reduce el riesgo de pérdida del inventario.",
-      "Estado": "Diseñado"
+      "Estado": "Verificado"
     },
     {
       "ID": "CP-10",
@@ -310,7 +310,7 @@
       "Capa": "Aplicación",
       "Requerimiento": "RNF-03",
       "Impacto": "Reduce el riesgo de copia inutilizable.",
-      "Estado": "Diseñado"
+      "Estado": "Verificado"
     },
     {
       "ID": "AC-3",
@@ -342,7 +342,57 @@
       "Comando o archivo": "AWS EC2 DescribeSubnets, DescribeRouteTables y DescribeSecurityGroups",
       "Justificación": "Subred pública con IGW y privada con ruta local. Ambas en us-east-1a.",
       "Tarea o control": "T3 / SC-7",
-      "Evidencia": "Verificado en CloudShell. Captura pendiente de adjuntar."
+      "Evidencia": "CloudShell confirmó las dos subredes, las tablas de rutas y los orígenes permitidos."
+    },
+    {
+      "ID": "B2",
+      "Configuración": "Zona de disponibilidad y recuperación",
+      "Fecha": "2026-12-10",
+      "Responsable": "Sebastián Madrid",
+      "Comando o archivo": "EC2 y subredes en us-east-1a",
+      "Justificación": "Se eligió una sola zona para mantener el tráfico web–BD dentro de ella y simplificar el despliegue con el crédito de Academy. Una caída zonal interrumpe ambas instancias; las instantáneas regionales permiten recrear volúmenes en otra zona.",
+      "Tarea o control": "T3 / CP-10",
+      "Evidencia": "Dos subredes en us-east-1a. La recuperación en una segunda zona queda como mejora."
+    },
+    {
+      "ID": "B3",
+      "Configuración": "Conexión de la aplicación y registro de mercadería",
+      "Fecha": "2026-12-10",
+      "Responsable": "Sebastián Madrid",
+      "Comando o archivo": "psql service=recepcion13; formulario de recepciones",
+      "Justificación": "El servidor web utiliza una cuenta dedicada y consulta el historial de PostgreSQL.",
+      "Tarea o control": "T5 / AC-3",
+      "Evidencia": "PostgreSQL devolvió recepcion13|ti3062_13. Folio 1: Agua de muestra 1,5 L, 3 unidades, 10/12/2026 a las 08:10 de Chile. El registro persistió al abrir de nuevo la página."
+    },
+    {
+      "ID": "B4",
+      "Configuración": "Respaldo diario en disco cifrado",
+      "Fecha": "2026-12-10",
+      "Responsable": "Sebastián Madrid",
+      "Comando o archivo": "/etc/cron.d/ti3062-respaldo; /usr/local/sbin/ti3062-respaldo",
+      "Justificación": "El trabajo usa pg_dump y escribe en /respaldos sobre el volumen LUKS. Está programado a las 03:17 según el reloj del servidor.",
+      "Tarea o control": "T6 / CP-9",
+      "Evidencia": "El instalador ejecutó el respaldo y usó ese archivo en la restauración de prueba. La primera ejecución por cron queda por observar."
+    },
+    {
+      "ID": "B5",
+      "Configuración": "Restauración de prueba",
+      "Fecha": "2026-12-10",
+      "Responsable": "Sebastián Madrid",
+      "Comando o archivo": "pg_restore --exit-on-error en validacion_restauracion13",
+      "Justificación": "Se restauró en una base separada y se comparó la firma de los identificadores y nombres de los productos ordenados.",
+      "Tarea o control": "T7 / CP-10",
+      "Evidencia": "Original y copia: 2d5900533c04f6c2f50f997e4501c224. El servicio terminó correctamente. Prueba anterior al registro del folio 1."
+    },
+    {
+      "ID": "B6",
+      "Configuración": "Instantáneas EBS",
+      "Fecha": "2026-12-10",
+      "Responsable": "Sebastián Madrid",
+      "Comando o archivo": "aws ec2 describe-snapshots",
+      "Justificación": "Se respaldaron los dos volúmenes de cada instancia después del registro del folio 1.",
+      "Tarea o control": "T7 / CP-9",
+      "Evidencia": "EC2 confirmó completed, 100 % para las cuatro instantáneas: dos de web-13 y dos de bd-13."
     }
   ],
   "pruebas": [
@@ -352,10 +402,10 @@
       "Objetivo": "Insertar y listar",
       "Comando o acción": "Navegador: registrar un producto y consultar el historial.",
       "Esperado": "Aparece el folio nuevo.",
-      "Obtenido": "",
-      "Estado": "Pendiente",
+      "Obtenido": "Folio 1 guardado y listado al volver a abrir la página. HTTP y HTTPS devolvieron 200; HTTPS se comprobó con certificado autofirmado.",
+      "Estado": "Aprobada",
       "Control": "AC-3",
-      "Evidencia": ""
+      "Evidencia": "Bitácora B3 y comprobación en el laboratorio."
     },
     {
       "ID": "P2",
@@ -363,7 +413,7 @@
       "Objetivo": "Comprobar que la BD carece de entrada pública",
       "Comando o acción": "Verificar IP pública en EC2 y prueba exterior autorizada de la pauta en el destino propio.",
       "Esperado": "Sin IP pública ni conexión exterior.",
-      "Obtenido": "",
+      "Obtenido": "EC2 confirma que bd-13 carece de IP pública. Pendiente la prueba exterior de la pauta.",
       "Estado": "Pendiente",
       "Control": "SC-7",
       "Evidencia": ""
@@ -374,10 +424,10 @@
       "Objetivo": "Verificar identidad y alcance",
       "Comando o acción": "Desde web-13: sudo -u www-data psql service=recepcion13 -c \"select current_user,current_database()\"",
       "Esperado": "recepcion13 y ti3062_13.",
-      "Obtenido": "",
-      "Estado": "Pendiente",
+      "Obtenido": "Desde web-13, PostgreSQL devolvió recepcion13|ti3062_13. La regla de entrada a 5432 tiene como origen el grupo web.",
+      "Estado": "Aprobada",
       "Control": "AC-6",
-      "Evidencia": ""
+      "Evidencia": "Bitácora B3 y comprobación en el laboratorio."
     },
     {
       "ID": "P4",
@@ -407,7 +457,7 @@
       "Objetivo": "Validar que solo la llave no permite entrar como administrador",
       "Comando o acción": "Iniciar SSH como admin13 con llave y cancelar al pedir código.",
       "Esperado": "La sesión administrativa no se abre.",
-      "Obtenido": "",
+      "Obtenido": "Ingreso con llave y TOTP confirmado en web-13. Pendiente demostrar rechazo sin segundo factor.",
       "Estado": "Pendiente",
       "Control": "IA-2(1)",
       "Evidencia": ""
@@ -429,7 +479,7 @@
       "Objetivo": "Validar que la lectura requiere desbloqueo",
       "Comando o acción": "Revisar prueba controlada previa al uso del volumen y tipo crypto_LUKS.",
       "Esperado": "Mapeo ausente al cerrar y lectura recuperada tras abrir.",
-      "Obtenido": "",
+      "Obtenido": "Cierre y reapertura comprobados en web-13. Pendiente corroborar el resultado en bd-13.",
       "Estado": "Pendiente",
       "Control": "SC-28",
       "Evidencia": ""
@@ -442,8 +492,8 @@
       "Clasificación": "Falla",
       "RF/RNF": "RNF-03",
       "Control": "CP-10",
-      "Impacto": "La aplicación aún no puede demostrar el registro desde Internet.",
-      "Corrección o mejora": "Revisar la inicialización común y repetir las pruebas tras la corrección."
+      "Impacto": "Durante el despliegue, el formulario devolvía HTTP 503.",
+      "Corrección o mejora": "Resuelto el 10/12. Se recuperó la instalación de PostgreSQL, se terminó la configuración TLS en web-13 y se validó el folio 1."
     }
   ],
   "cia": [
@@ -458,14 +508,14 @@
       "ID": "CIA2",
       "Dimensión": "Integridad",
       "Control": "SI-10, AC-6",
-      "Verificación": "Validación de cantidad, clave foránea y permisos; queda comprobar el resultado en ejecución.",
+      "Verificación": "Folio 1 persistente y restauración con firma coincidente del catálogo de productos.",
       "Impacto operativo": "Reduce diferencias de inventario."
     },
     {
       "ID": "CIA3",
       "Dimensión": "Disponibilidad",
       "Control": "CP-9, CP-10",
-      "Verificación": "Queda medir y documentar la recuperación del último respaldo.",
+      "Verificación": "Restauración del catálogo comprobada y cuatro instantáneas completadas. RTO aún sin medir.",
       "Impacto operativo": "Permite volver a recibir mercadería tras una falla."
     }
   ],
@@ -525,14 +575,14 @@
       "Ámbito": "Continuidad",
       "Responsable": "Administración",
       "Criterio": "Probar recuperación y registrar el tiempo empleado.",
-      "Evidencia o verificación": "Registrar evidencia de la revisión."
+      "Evidencia o verificación": "Restauración a una base temporal y comparación del catálogo (B5)."
     },
     {
       "ID": "G5",
       "Ámbito": "Respaldo",
       "Responsable": "Administración",
       "Criterio": "Verificar ejecución diaria y copia cifrada.",
-      "Evidencia o verificación": "Registrar evidencia de la revisión."
+      "Evidencia o verificación": "Cron diario configurado, primera copia restaurada y cuatro instantáneas completadas (B4–B6)."
     }
   ],
   "evidencias": []
