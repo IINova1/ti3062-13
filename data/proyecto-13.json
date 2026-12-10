@@ -5,7 +5,7 @@
       "Título": "Recepción de mercadería",
       "Estudiante": "Sebastián Madrid",
       "Lista": "13",
-      "URL del sistema": "https://ti3062-13.pages.dev",
+      "URL del sistema": "https://ti3062-13-eg5.pages.dev",
       "URL del repositorio": "https://github.com/IINova1/ti3062-13",
       "Objetivo": "Registrar cada ingreso de mercadería y consultar producto, cantidad y hora de recepción.",
       "Alcance": "Caso académico con datos ficticios. Dos EC2 Ubuntu en AWS Academy y un gestor estático para la defensa."
