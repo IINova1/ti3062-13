@@ -2,8 +2,8 @@
 
 Proyecto individual de Sebastián Madrid, INACAP La Serena, lista 13. Un local registra entradas de productos y consulta las últimas recepciones. El sistema de gestión conserva la planificación, los controles, las pruebas y el informe generado desde los datos.
 
-- Sistema de gestión previsto en https://ti3062-13.pages.dev
-- Repositorio previsto en https://github.com/IINova1/ti3062-13
+- Sistema de gestión publicado en https://ti3062-13-eg5.pages.dev
+- Repositorio público en https://github.com/IINova1/ti3062-13
 - Datos del proyecto en `data/proyecto-13.json`
 
 ## Infraestructura
